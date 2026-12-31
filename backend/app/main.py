@@ -21,7 +21,10 @@ def generate(req: GenerateRequest):
 
     # 1) texte libre -> offre structurée
     prompt1 = load_prompt("extract_offer.txt", COMMERCE=commerce_txt, DEMANDE=req.demande)
-    data, tok1 = call_llm_json(prompt1)
+    try:
+        data, tok1 = call_llm_json(prompt1)
+    except Exception as e:
+        raise HTTPException(502, f"Le modèle est indisponible : {e}")
     try:
         offre = Offre.model_validate(data)          # validation du schéma
     except ValidationError as e:
@@ -30,7 +33,10 @@ def generate(req: GenerateRequest):
     # 2) offre -> 3 textes (à partir de l'offre validée uniquement)
     prompt2 = load_prompt("write_texts.txt", COMMERCE=commerce_txt,
                           OFFRE=offre.model_dump_json())
-    data2, tok2 = call_llm_json(prompt2)
+    try:
+        data2, tok2 = call_llm_json(prompt2)
+    except Exception as e:
+        raise HTTPException(502, f"Le modèle est indisponible : {e}")
     try:
         textes = Textes.model_validate(data2)
     except ValidationError as e:

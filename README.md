@@ -8,7 +8,7 @@ Application web qui transforme quelques mots d'un commerçant en offre structur�
 ![Saisie](docs/1-saisie.png)
 
 **2. Proposition avec alertes et champs à compléter**
-![Proposition](docs/2-alertes.png)
+![Proposition](docs/2-verifier-corriger.png)
 
 **3. Validation par le commerçant**
 ![Validation](docs/3-validation.png)
@@ -64,3 +64,7 @@ Ouvrir http://localhost:5173 (le backend doit tourner sur le port 8000).
 
 ## Usage de l'IA
 [Déclare honnêtement : j'ai utilisé Claude pour m'aider à structurer le projet, écrire le code, et j'ai relu et testé chaque partie. Précise ce que tu as toi-même modifié ou décidé.]
+
+### Coût
+
+[Coût mensuel (20 offres/mois) = tokens moyens par offre × 20 × prix par token]
