@@ -36,6 +36,4 @@ def champs_a_completer(offre: Offre) -> List[str]:
             manquants.append(nom)
     if not offre.produits:
         manquants.append("produits")
-    if not offre.conditions:
-        manquants.append("conditions")
     return manquants

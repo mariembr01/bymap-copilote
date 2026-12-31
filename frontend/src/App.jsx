@@ -1,122 +1,85 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+const API = "http://localhost:8000";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [commerce, setCommerce] = useState({ nom: "", categorie: "", ville: "" });
+  const [demande, setDemande] = useState("");
+  const [res, setRes] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const generer = async () => {
+    setLoading(true); setMessage(""); setRes(null);
+    try {
+      const r = await fetch(`${API}/generate`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commerce, demande }),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      setRes(await r.json());
+    } catch (e) { setMessage("Erreur : " + e.message); }
+    setLoading(false);
+  };
+
+  const majOffre = (champ, val) => setRes({ ...res, offre: { ...res.offre, [champ]: val } });
+  const majTexte = (l, val) => setRes({ ...res, textes: { ...res.textes, [l]: val } });
+
+  const encoreAcompleter = res && ["titre", "prix_ou_remise", "date_debut", "date_fin"]
+    .some((c) => res.offre[c].trim().toLowerCase() === "à compléter");
+
+  const valider = async () => {
+    const r = await fetch(`${API}/validate/${res.id}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offre: res.offre, textes: res.textes }),
+    });
+    setMessage(r.ok ? "✅ Offre validée" : "Erreur : " + (await r.text()));
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div style={{ maxWidth: 800, margin: "auto", padding: 20, fontFamily: "sans-serif" }}>
+      <h1>Copilote d'offres ByMap</h1>
 
-      <div className="ticks"></div>
+      <h3>1. Votre commerce</h3>
+      {["nom", "categorie", "ville"].map((c) => (
+        <input key={c} placeholder={c} value={commerce[c]}
+          onChange={(e) => setCommerce({ ...commerce, [c]: e.target.value })}
+          style={{ marginRight: 8 }} />
+      ))}
+      <h3>2. Votre offre en quelques mots</h3>
+      <textarea rows={3} style={{ width: "100%" }} value={demande}
+        placeholder="ex : pizza thon 2 achetées 1 offerte ce week-end"
+        onChange={(e) => setDemande(e.target.value)} />
+      <button onClick={generer} disabled={loading || !demande}>
+        {loading ? "Génération..." : "Générer"}
+      </button>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {res && (<>
+        <h3>3. Vérifiez et corrigez</h3>
+        {res.alertes.map((a, i) => (
+          <div key={i} style={{ background: "#fff3cd", padding: 8, margin: "4px 0" }}>⚠️ {a.message}</div>
+        ))}
+        {["titre", "prix_ou_remise", "date_debut", "date_fin"].map((c) => (
+          <div key={c}>
+            <label>{c} : </label>
+            <input value={res.offre[c]} onChange={(e) => majOffre(c, e.target.value)}
+              style={{ width: "70%",
+                border: res.offre[c].toLowerCase() === "à compléter" ? "2px solid red" : "1px solid #aaa" }} />
+          </div>
+        ))}
+        <p><b>Produits :</b> {res.offre.produits.join(", ") || "à compléter"}</p>
+        <p><b>Conditions :</b> {res.offre.conditions.join(", ") || "à compléter"}</p>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {["fr", "ar", "derja"].map((l) => (
+          <div key={l}>
+            <label>Texte {l}</label>
+            <textarea rows={3} style={{ width: "100%" }} value={res.textes[l]}
+              dir={l === "fr" ? "ltr" : "rtl"} onChange={(e) => majTexte(l, e.target.value)} />
+          </div>
+        ))}
+        <button onClick={valider} disabled={encoreAcompleter}>Valider l'offre</button>
+        {encoreAcompleter && <small> Complétez les champs en rouge pour valider.</small>}
+      </>)}
+      <p>{message}</p>
+    </div>
+  );
 }
-
-export default App
